@@ -1,5 +1,11 @@
 ---
-- name: "Neovim | {{ ansible_distribution }} | Install Neovim Nightly"
+- name: "Neovim | {{ ansible_facts.distribution }} | Install Tree-sitter CLI"
+  community.general.pacman:
+    name: tree-sitter-cli
+    state: present
+  become: true
+
+- name: "Neovim | {{ ansible_facts.distribution }} | Install Neovim Nightly"
   kewlfft.aur.aur:
     name: neovim-git
     state: present

@@ -1,11 +1,11 @@
 ---
 # tasks file for markosamuli.linuxbrew
 
-- name: "{{ role_name }} | Load variables for {{ ansible_distribution }}"
+- name: "{{ role_name }} | Load variables for {{ ansible_facts.distribution }}"
   ansible.builtin.include_vars: "{{ item }}"
   with_first_found:
-    - "os/{{ ansible_distribution }}.yml"
-    - "os/{{ ansible_os_family }}.yml"
+    - "os/{{ ansible_facts.distribution }}.yml"
+    - "os/{{ ansible_facts.os_family }}.yml"
 
 - name: "{{ role_name }} | Check if Linuxbrew is already installed in {{ linuxbrew_prefix_shared }}"
   ansible.builtin.stat:

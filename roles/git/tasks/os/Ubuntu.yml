@@ -1,12 +1,6 @@
 ---
-- name: "{{ role_name }} | {{ ansible_distribution }} | Install git"
-  ansible.builtin.command:
-    argv:
-      - apt
-      - install
-      - git
-  register: apt_output
+- name: "{{ role_name }} | {{ ansible_facts.distribution }} | Install git"
+  ansible.builtin.apt:
+    name: git
+    state: present
   become: true
-
-- name: "{{ role_name }} | {{ ansible_distribution }} | Install git output"
-  ansible.builtin.debug: msg="{{ apt_output.stdout_lines }}"

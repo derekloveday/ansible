@@ -4,6 +4,20 @@ function display_color_palette() {
   for i in {0..255}; do print -Pn "%K{$i}  %k%F{$i}${(l:3::0:)i}%f " ${${(M)$((i%6)):#3}:+$'\n'}; done
 }
 
+function truecolor_rainbow() {
+  local i r g b
+  for ((i=0; i < 77; i++)); do
+      r=$((255 - (i *255 / 76)))
+      g=$((i * 510 / 76))
+      b=$((i * 255 / 76))
+      ((g > 255)) && g=$((510 - g))
+      printf '\e[48;2;%d;%d;%dm ' "$r" "$g" "$b"
+  done
+
+  tput sgr0
+  echo
+}
+
 ### .zstyles - zstyle settings for features/plugins that need them.
 
 # Set name of the theme to load --- if set to "random", it will

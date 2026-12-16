@@ -84,4 +84,8 @@ I hope you enjoy your Neovim journey,
 P.S. You can delete this when you're done too. It's your config now! :)
 --]]
 
+if vim.fn.has("nvim-0.12") ~= 1 then
+  error("This Neovim configuration requires Neovim 0.12 or newer.")
+end
+
 require("config")

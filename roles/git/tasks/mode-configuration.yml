@@ -32,4 +32,4 @@
 - name: "{{ role_name }} | mode configuration | Deploy {{ item }} configuration file"
   ansible.builtin.template:
     src: "gitconfig-mode.j2"
-    dest: "{{ ansible_user_dir }}/.gitconfig-{{ item }}"
+    dest: "{{ ansible_facts.user_dir }}/.gitconfig-{{ item }}"

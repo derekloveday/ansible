@@ -27,8 +27,10 @@ plugins+=(zsh-syntax-highlighting)
 
 fpath+=${ZSH_CUSTOM:-${ZSH:-~/.oh-my-zsh}/custom}/plugins/zsh-completions/src
 
-rm -f $ZDOTDIR/.zcompdump*;
-autoload -U compinit && compinit
+ZSH_ASYNC_PATH="${ZSH_CUSTOM:-${ZSH:-~/.oh-my-zsh}/custom}/plugins/zsh-async"
+if [[ -f "$ZSH_ASYNC_PATH/async.zsh" ]]; then
+  source "$ZSH_ASYNC_PATH/async.zsh"
+fi
 
 # history substring search options
 # bindkey '^[[A' history-substring-search-up

@@ -1,9 +1,8 @@
 ---
-- name: "{{ role_name }} | {{ ansible_distribution }} | Check if Node LTS major version is installed"
+- name: "{{ role_name }} | {{ ansible_facts.distribution }} | Check if Node LTS major version is installed"
   ansible.builtin.shell: |
-    #!/usr/bin/env bash
     TERM=dumb
-    export NVM_DIR="$([ -z "${XDG_CONFIG_HOME-}" ] && printf %s "${HOME}/.nvm" || printf %s "${XDG_CONFIG_HOME}/nvm")"
+    export NVM_DIR={{ (env.xdg_config_dir ~ '/nvm') | quote }}
     [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
 
     nvm ls {{ item }} | cut -d" " -f 2- | sed -e 's/^[[:space:]]*//' | cut -d" " -f 1
@@ -13,36 +12,36 @@
   failed_when: false
   changed_when: false
 
-- name: "{{ role_name }} | {{ ansible_distribution }} | Get latest STABLE NodeJS version"
+- name: "{{ role_name }} | {{ ansible_facts.distribution }} | Get latest STABLE NodeJS version"
   ansible.builtin.shell: |
-    version=$(echo {{ item }})
-    curl -sL https://nodejs.org/dist/index.json | jq -r '.[] | select(.lts) | .version' | grep $version | head -1
+    set -o pipefail
+    curl -fsSL https://nodejs.org/dist/index.json |
+      jq -er --arg version {{ item | quote }} '[.[] | select(.lts) | .version | select(startswith($version + "."))][0] // empty'
+  args:
+    executable: /bin/bash
   register: node_lts_major_version
-  failed_when: false
   changed_when: false
 
-- name: "{{ role_name }} | {{ ansible_distribution }} | Show NodeJS versions"
+- name: "{{ role_name }} | {{ ansible_facts.distribution }} | Show NodeJS versions"
   ansible.builtin.debug:
     msg:
       - "{% if node_lts_major_version_installed.stdout != 'N/A' %}Installed NodeJS version: {{ node_lts_major_version_installed.stdout }}{% else %}No NodeJS version installed for version {{ item }}{% endif %}"
       - "Online NodeJS LTS version: {{ node_lts_major_version.stdout }}"
 
-- name: "{{ role_name }} | {{ ansible_distribution }} | Register update needed"
+- name: "{{ role_name }} | {{ ansible_facts.distribution }} | Register update needed"
   ansible.builtin.set_fact:
-    nodejs_install_needed: "{% if (node_lts_major_version_installed.stdout != node_lts_major_version.stdout) %}True{% else %}False{% endif %}"
+    nodejs_install_needed: "{{ node_lts_major_version_installed.stdout != node_lts_major_version.stdout }}"
 
-- name: "{{ role_name }} | {{ ansible_distribution }} | Update for NodeJS required"
+- name: "{{ role_name }} | {{ ansible_facts.distribution }} | Update for NodeJS required"
   ansible.builtin.debug:
     msg: "Update for NodeJS is required"
   when:
     - nodejs_install_needed is defined
     - nodejs_install_needed
 
-- name: "{{ role_name }} | {{ ansible_distribution }} | Install NodeJS version {{ node_lts_major_version.stdout }}"
+- name: "{{ role_name }} | {{ ansible_facts.distribution }} | Install NodeJS version {{ node_lts_major_version.stdout }}"
   ansible.builtin.shell: |
-    #!/usr/bin/env bash
-
-    export NVM_DIR="$([ -z "${XDG_CONFIG_HOME-}" ] && printf %s "${HOME}/.nvm" || printf %s "${XDG_CONFIG_HOME}/nvm")"
+    export NVM_DIR={{ (env.xdg_config_dir ~ '/nvm') | quote }}
 
     [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
 
@@ -51,8 +50,6 @@
   args:
     executable: /bin/bash
   register: node_installation_output
-  failed_when: false
-  changed_when: false
   when:
     - nodejs_install_needed is defined
     - nodejs_install_needed

@@ -2,6 +2,8 @@
 custom_plugins:
   - repo: chrissicool/zsh-256color
     name: zsh-256color
+  - repo: mafredri/zsh-async
+    name: zsh-async
   - repo: zsh-users/zsh-autosuggestions
     name: zsh-autosuggestions
   - repo: zsh-users/zsh-completions
@@ -10,3 +12,6 @@ custom_plugins:
     name: zsh-history-substring-search
   - repo: zsh-users/zsh-syntax-highlighting
     name: zsh-syntax-highlighting
+custom_themes:
+  - repo: romkatv/powerlevel10k
+    name: powerlevel10k

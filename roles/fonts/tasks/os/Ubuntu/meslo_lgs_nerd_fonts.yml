@@ -1,10 +1,40 @@
 ---
-- name: "{{ role_name }} | {{ ansible_distribution }} | Download Meslo LGS Nerd Fonts"
-  ansible.builtin.get_url:
-    url: "https://github.com/romkatv/powerlevel10k-media/raw/master/{{ font_item | urlencode }}"
-    dest: "{{ user_fonts_path }}/{{ font_item }}"
-    force: true
-    mode: "0755"
+- name: "{{ role_name }} | {{ ansible_facts.distribution }} | Check Meslo LGS Nerd Fonts"
+  ansible.builtin.stat:
+    path: "{{ user_fonts_path }}/{{ font_item }}"
+    follow: true
   loop: "{{ fonts.meslo_lgs_nerd_fonts }}"
   loop_control:
     loop_var: font_item
+  register: meslo_font_files
+
+- name: "{{ role_name }} | {{ ansible_facts.distribution }} | Validate existing font paths"
+  ansible.builtin.assert:
+    that:
+      - not font_result.stat.exists or font_result.stat.isreg
+    fail_msg: "Font path is not a regular file: {{ user_fonts_path }}/{{ font_result.font_item }}"
+    quiet: true
+  loop: "{{ meslo_font_files.results }}"
+  loop_control:
+    loop_var: font_result
+    label: "{{ font_result.font_item }}"
+
+- name: "{{ role_name }} | {{ ansible_facts.distribution }} | Download Meslo LGS Nerd Fonts"
+  ansible.builtin.get_url:
+    url: "https://github.com/romkatv/powerlevel10k-media/raw/master/{{ font_result.font_item | urlencode }}"
+    dest: "{{ user_fonts_path }}/{{ font_result.font_item }}"
+    mode: "0755"
+  loop: "{{ meslo_font_files.results }}"
+  loop_control:
+    loop_var: font_result
+    label: "{{ font_result.font_item }}"
+  when: not font_result.stat.exists
+  register: meslo_font_downloads
+
+- name: "{{ role_name }} | {{ ansible_facts.distribution }} | Update font cache"
+  ansible.builtin.command:
+    argv:
+      - fc-cache
+      - -f
+      - "{{ user_fonts_path }}"
+  when: meslo_font_downloads is changed
