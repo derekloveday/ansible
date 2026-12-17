@@ -27,3 +27,10 @@
 - name: "{{ role_name }} | Configure Linuxbrew in shell"
   ansible.builtin.import_tasks: shell/shell.yml
   when: linuxbrew_init_shell|bool
+
+- name: "{{ role_name }} | Install eza on Rocky Linux"
+  community.general.homebrew:
+    name: eza
+    state: present
+    path: "{{ linuxbrew_prefix_shared }}/bin:{{ linuxbrew_prefix_user }}/bin"
+  when: ansible_facts.distribution == 'Rocky'

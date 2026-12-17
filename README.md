@@ -38,9 +38,13 @@ This is accomplished with this `template` `main.yml` task in each role:
 
 The first task checks for the existence of a `roles/<target role>/tasks/os/<current_distro>.yml` file. If that file exists (example `current_distro:MacOSX` and a `MacOSX.yml` file exists) it will be run automatically. This keeps roles from breaking if you run a role that isn't yet supported or configured for the system you are running `dotfiles` on.
 
+When Ubuntu and Rocky share role tasks, their distribution files include tasks
+from the role's `tasks/os/common.yml` or `tasks/os/common/` directory.
+
 Currently configured 'bootstrap-able' OS's:
 
 - Ubuntu
+- Rocky Linux 9 (GNOME desktop)
 - Archlinux (btw)
 - MacOSX (darwin)
 
@@ -55,6 +59,8 @@ Verify your `supported OS` installation has all latest packages installed before
 ```
 # Ubuntu
 sudo apt-get update && sudo apt-get upgrade -y
+# Rocky Linux 9
+sudo dnf upgrade -y
 # Arch
 sudo pacman -Syu
 # MacOSX (brew)
@@ -90,17 +96,24 @@ system_host:
 Removing an entry from `system_host` removes it from the managed block. Entries
 already present outside the block are not changed.
 
-On Ubuntu, the fonts role downloads missing Meslo font files and refreshes the
+On Ubuntu and Rocky Linux, the fonts role downloads missing Meslo font files and refreshes the
 font cache when a file changes. Existing font files are not updated automatically.
 The default location is `~/.fonts`; select `MesloLGS NF` in the terminal's font
 settings. If the terminal runs on another machine, install the font there too.
 
-To configure the default GNOME Terminal profile on Ubuntu, enable
+To configure the default GNOME Terminal profile on Ubuntu or Rocky Linux, enable
 `fonts_configure_gnome_terminal` (default `false`) in `group_vars/all.yml` or
 run `dotfiles -t fonts -e '{"fonts_configure_gnome_terminal":true}'`. Run it as
 the desktop user from a graphical session with GNOME Terminal, `gsettings`,
-`python3-gi`, and the Pango introspection bindings installed. The role keeps the
-current effective font size and does not change other profiles.
+Python GObject, and the Pango introspection bindings installed. The role keeps
+the current effective font size and does not change other profiles. On Ubuntu,
+the Python GObject package is `python3-gi`.
+
+On Rocky Linux 9, install `python3-gobject`, `pango`, and `gnome-terminal` for
+the optional terminal profile configuration. The bootstrap enables EPEL and CRB
+and installs Ansible Core 2.21.5 in `~/.local/share/dotfiles/ansible` using
+Python 3.12. Rocky system packages are upgraded on each system-role run;
+Homebrew supplies `eza` and the existing development tools.
 
 For a new Linux Homebrew installation, the Linuxbrew role creates the default
 prefix for the invoking user using Ansible privilege escalation. An existing
@@ -138,6 +151,11 @@ revisions; the tmux parser revision is configured separately.
 This project depends on a 1Password vault. This means you must have a setup and authenticated `op-cli` for CLI access to your vault. This can be done by installing the 1Password desktop application **OR** can be setup with the `op` cli only, but it a bit more annoying that way since the CLI tool can directly integrate with the Desktop application.
 
 The initial run of `dotfiles` on a new system **should** error without 1Password being setup and having access to a vault (currently defaults to `my.1password.com`)
+
+On Rocky Linux 9, the bootstrap installs the 1Password RPM and CLI. Sign in to
+the desktop app and enable its CLI integration before rerunning the script.
+The Rocky SSH key item is `op://Dev Environment/Rocky-9 SSH Key` and must have
+`text` (the key filename), `private key`, and `public key` fields.
 
 #### ENV Variable
 

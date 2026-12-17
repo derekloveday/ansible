@@ -1,0 +1,25 @@
+---
+- name: "{{ role_name }} | {{ ansible_facts.distribution }} | Set path to {{ ansible_facts.user_dir }}/.fonts"
+  ansible.builtin.set_fact:
+    user_fonts_path: "{{ ansible_facts.user_dir }}/.fonts"
+  when: user_fonts_path is undefined
+
+- name: "{{ role_name }} | {{ ansible_facts.distribution }} | Check whether {{ user_fonts_path }} exists"
+  ansible.builtin.stat:
+    path: "{{ user_fonts_path }}"
+  register: user_fonts_path_st
+
+- name: "{{ role_name }} | {{ ansible_facts.distribution }} | Create {{ user_fonts_path }} directory"
+  ansible.builtin.file:
+    path: "{{ user_fonts_path }}"
+    state: directory
+  when:
+    - not user_fonts_path_st.stat.exists
+
+- name: "{{ role_name }} | {{ ansible_facts.distribution }} | Get Font Names"
+  ansible.builtin.include_tasks: "{{ role_path }}/tasks/os/{{ ansible_facts.distribution }}/fonts.yml"
+  loop: "{{ fonts.keys() | list }}"
+
+- name: "{{ role_name }} | {{ ansible_facts.distribution }} | Configure GNOME Terminal"
+  ansible.builtin.include_tasks: gnome_terminal.yml
+  when: fonts_configure_gnome_terminal | bool

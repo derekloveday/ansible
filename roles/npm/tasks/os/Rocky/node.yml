@@ -1,0 +1,3 @@
+---
+- name: "{{ role_name }} | {{ ansible_facts.distribution }} | Configure Node.js version"
+  ansible.builtin.include_tasks: ../common/node.yml

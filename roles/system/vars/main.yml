@@ -16,9 +16,10 @@ Ubuntu_dependencies:
   - zsh
 
 Rocky_dependencies:
-  - eza
+  - fontconfig
   - jq
   - kate
+  - libatomic
   - meld
   - ripgrep
   - zsh

@@ -1,0 +1,13 @@
+---
+- name: "{{ role_name }} | {{ ansible_facts.distribution }} | Upgrade packages"
+  ansible.builtin.dnf:
+    name: "*"
+    state: latest
+    update_cache: true
+  become: true
+
+- name: "{{ role_name }} | {{ ansible_facts.distribution }} | Install dependencies"
+  ansible.builtin.dnf:
+    name: "{{ Rocky_dependencies }}"
+    state: present
+  become: true

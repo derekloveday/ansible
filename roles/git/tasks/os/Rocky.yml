@@ -1,0 +1,6 @@
+---
+- name: "{{ role_name }} | {{ ansible_facts.distribution }} | Install git"
+  ansible.builtin.dnf:
+    name: git
+    state: present
+  become: true
