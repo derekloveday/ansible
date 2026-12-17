@@ -5,7 +5,8 @@ return {
     dependencies = {
      "nvim-treesitter/nvim-treesitter", 
     },
-    event = "VeryLazy"
+    event = { "BufReadPre", "BufNewFile" },
+    opts = {},
   },
   {
     -- Tmux & split window navigation
@@ -46,7 +47,6 @@ return {
   },
   {
     "HiPhish/rainbow-delimiters.nvim",
-    dependencies = { "nvim-treesitter/nvim-treesitter" },
   },
   { 
     'nvim-tree/nvim-web-devicons',

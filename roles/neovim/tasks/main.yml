@@ -1,5 +1,5 @@
 ---
-- name: "{{ role_name }} | Including generic distribution tasks for: {{ ansible_distribution }}"
+- name: "{{ role_name }} | Including generic distribution tasks for: {{ ansible_facts.distribution }}"
   ansible.builtin.include_tasks:  "{{ playbook_dir }}/tasks/all.yml"
 
 - name: "{{ role_name }} | Set up nvim configuration directory"
@@ -18,8 +18,8 @@
       ansible.builtin.file:
         path: "{{ nvim_config_path }}"
         state: directory
-        owner: "{{ ansible_user_uid }}"
-        group: "{{ ansible_user_gid }}"
+        owner: "{{ ansible_facts.user_uid }}"
+        group: "{{ ansible_facts.user_gid }}"
         mode: 0775
         recurse: yes
       when: 
@@ -29,6 +29,12 @@
   ansible.builtin.copy:
     dest: "{{ env.xdg_config_dir }}/nvim/init.lua"
     src: "init.lua"
+    mode: "0644"
+
+- name: "{{ role_name }} | Copy plugin lockfile"
+  ansible.builtin.copy:
+    dest: "{{ env.xdg_config_dir }}/nvim/lazy-lock.json"
+    src: "lazy-lock.json"
     mode: "0644"
 
 - name: "{{ role_name }} | Copy .luarc.json"

@@ -2,9 +2,9 @@ set -g default-terminal "screen-256color"
 
 # Reload tmux configuration
 unbind r
-bind r source-file {{ ansible_user_dir }}/.config/tmux/tmux.conf \; display "Reloaded!"
+bind r source-file {{ ansible_facts.user_dir }}/.config/tmux/tmux.conf \; display "Reloaded!"
 
-source-file {{ ansible_user_dir }}/.config/tmux/falcon.tmux.conf
+source-file {{ ansible_facts.user_dir }}/.config/tmux/falcon.tmux.conf
 
 # Split window horizontally
 unbind %
@@ -38,7 +38,7 @@ bind-key P paste-buffer
 
 unbind -T copy-mode-vi MouseDragEnd1Pane
 
-# git clone https://github.com/tmux-plugins/tpm {{ ansible_user_dir }}/.config/tmux/plugins/tpm
+# git clone https://github.com/tmux-plugins/tpm {{ ansible_facts.user_dir }}/.config/tmux/plugins/tpm
 set -g @plugin 'tmux-plugins/tpm'
 set -g @plugin 'tmux-plugins/tmux-yank'
 set -g @plugin 'sainnhe/tmux-fzf'
@@ -57,4 +57,4 @@ set -g @themepack 'powerline/default/cyan'
 
 
 # Initialize TMUX plugin manager  (keep this line at the very bottom of tmux.conf)
-run '{{ ansible_user_dir }}/.config/tmux/plugins/tpm/tpm'
+run '{{ ansible_facts.user_dir }}/.config/tmux/plugins/tpm/tpm'

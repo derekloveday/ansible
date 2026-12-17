@@ -1,5 +1,5 @@
 ---
 - name: Linuxbrew | Cleanup default .zprofile
   ansible.builtin.file:
-    path: /{{ ansible_user_dir }}/.zprofile
+    path: /{{ ansible_facts.user_dir }}/.zprofile
     state: absent

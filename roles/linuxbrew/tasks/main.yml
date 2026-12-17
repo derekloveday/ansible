@@ -1,11 +1,11 @@
 ---
 # tasks file for markosamuli.linuxbrew
 
-- name: "{{ role_name }} | Load variables for {{ ansible_distribution }}"
+- name: "{{ role_name }} | Load variables for {{ ansible_facts.distribution }}"
   ansible.builtin.include_vars: "{{ item }}"
   with_first_found:
-    - "os/{{ ansible_distribution }}.yml"
-    - "os/{{ ansible_os_family }}.yml"
+    - "os/{{ ansible_facts.distribution }}.yml"
+    - "os/{{ ansible_facts.os_family }}.yml"
 
 - name: "{{ role_name }} | Check if Linuxbrew is already installed in {{ linuxbrew_prefix_shared }}"
   ansible.builtin.stat:
@@ -27,3 +27,10 @@
 - name: "{{ role_name }} | Configure Linuxbrew in shell"
   ansible.builtin.import_tasks: shell/shell.yml
   when: linuxbrew_init_shell|bool
+
+- name: "{{ role_name }} | Install eza on Rocky Linux"
+  community.general.homebrew:
+    name: eza
+    state: present
+    path: "{{ linuxbrew_prefix_shared }}/bin:{{ linuxbrew_prefix_user }}/bin"
+  when: ansible_facts.distribution == 'Rocky'

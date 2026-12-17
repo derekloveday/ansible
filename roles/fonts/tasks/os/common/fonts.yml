@@ -1,0 +1,19 @@
+---
+- name: "{{ role_name }} | Register font config"
+  ansible.builtin.set_fact:
+    font_config_path: "{{ role_path }}/tasks/os/{{ ansible_facts.distribution }}/{{ item }}.yml"
+
+- name: "{{ role_name }} | {{ ansible_facts.distribution }} | Checking for Font Config"
+  ansible.builtin.stat:
+    path: "{{ font_config_path }}"
+  register: font_config_st
+
+- name: "{{ role_name }} | {{ ansible_facts.distribution }} | Validate Font Config"
+  ansible.builtin.assert:
+    that:
+      - font_config_st.stat.exists
+      - font_config_st.stat.isreg
+    fail_msg: "Font configuration not found or not a regular file: {{ font_config_path }}"
+
+- name: "{{ role_name }} | {{ ansible_facts.distribution }} | Run Tasks: Font Config"
+  ansible.builtin.include_tasks: "{{ font_config_path }}"

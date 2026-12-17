@@ -1,0 +1,134 @@
+---
+- name: "{{ role_name }} | GNOME Terminal | Check graphical session"
+  ansible.builtin.assert:
+    that:
+      - ansible_facts.env.DBUS_SESSION_BUS_ADDRESS is defined
+      - ansible_facts.env.DBUS_SESSION_BUS_ADDRESS | length > 0
+    fail_msg: "Run the fonts role from the GNOME user's graphical session to configure GNOME Terminal."
+
+- name: "{{ role_name }} | GNOME Terminal | Find MesloLGS NF"
+  ansible.builtin.command:
+    argv:
+      - fc-match
+      - --format
+      - "%{family}"
+      - MesloLGS NF
+  register: gnome_terminal_font_match
+  changed_when: false
+  check_mode: false
+
+- name: "{{ role_name }} | GNOME Terminal | Validate font availability"
+  ansible.builtin.assert:
+    that:
+      - "'MesloLGS NF' in (gnome_terminal_font_match.stdout.split(',') | map('trim') | list)"
+    fail_msg: "MesloLGS NF is not available to the current user's fontconfig."
+
+- name: "{{ role_name }} | GNOME Terminal | Get default profile"
+  ansible.builtin.command:
+    argv:
+      - gsettings
+      - get
+      - org.gnome.Terminal.ProfilesList
+      - default
+  register: gnome_terminal_default_profile
+  changed_when: false
+  check_mode: false
+
+- name: "{{ role_name }} | GNOME Terminal | Validate default profile"
+  ansible.builtin.assert:
+    that:
+      - gnome_terminal_default_profile.stdout is match("^'[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'$")
+    fail_msg: "GNOME Terminal did not return a valid default profile."
+
+- name: "{{ role_name }} | GNOME Terminal | Set profile schema"
+  ansible.builtin.set_fact:
+    gnome_terminal_profile_schema: "org.gnome.Terminal.Legacy.Profile:/org/gnome/terminal/legacy/profiles:/:{{ gnome_terminal_default_profile.stdout[1:-1] }}/"
+
+- name: "{{ role_name }} | GNOME Terminal | Read profile font"
+  ansible.builtin.command:
+    argv:
+      - gsettings
+      - get
+      - "{{ gnome_terminal_profile_schema }}"
+      - font
+  register: gnome_terminal_profile_font
+  changed_when: false
+  check_mode: false
+
+- name: "{{ role_name }} | GNOME Terminal | Read system font preference"
+  ansible.builtin.command:
+    argv:
+      - gsettings
+      - get
+      - "{{ gnome_terminal_profile_schema }}"
+      - use-system-font
+  register: gnome_terminal_use_system_font
+  changed_when: false
+  check_mode: false
+
+- name: "{{ role_name }} | GNOME Terminal | Validate system font preference"
+  ansible.builtin.assert:
+    that:
+      - gnome_terminal_use_system_font.stdout in ['true', 'false']
+    fail_msg: "GNOME Terminal returned an invalid system font preference."
+
+- name: "{{ role_name }} | GNOME Terminal | Read desktop monospace font"
+  ansible.builtin.command:
+    argv:
+      - gsettings
+      - get
+      - org.gnome.desktop.interface
+      - monospace-font-name
+  register: gnome_terminal_system_font
+  changed_when: false
+  check_mode: false
+  when: gnome_terminal_use_system_font.stdout == 'true'
+
+- name: "{{ role_name }} | GNOME Terminal | Preserve current font settings"
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/python3
+      - -c
+      - |
+        import json
+        import sys
+        import gi
+
+        gi.require_version("Pango", "1.0")
+        from gi.repository import GLib, Pango
+
+        string_type = GLib.VariantType.new("s")
+        current = GLib.Variant.parse(string_type, sys.argv[1], None, None).get_string()
+        effective = GLib.Variant.parse(string_type, sys.argv[2], None, None).get_string()
+        font = Pango.FontDescription.from_string(effective)
+        if not font.get_set_fields() & Pango.FontMask.SIZE:
+            raise ValueError("The current terminal font does not specify a size")
+        font.set_family("MesloLGS NF")
+        print(json.dumps({"current": current, "desired": font.to_string()}))
+      - "{{ gnome_terminal_profile_font.stdout }}"
+      - "{{ gnome_terminal_system_font.stdout if gnome_terminal_use_system_font.stdout == 'true' else gnome_terminal_profile_font.stdout }}"
+  register: gnome_terminal_font_description
+  changed_when: false
+  check_mode: false
+
+- name: "{{ role_name }} | GNOME Terminal | Set font description"
+  ansible.builtin.command:
+    argv:
+      - gsettings
+      - set
+      - "{{ gnome_terminal_profile_schema }}"
+      - font
+      - "{{ (gnome_terminal_font_description.stdout | from_json).desired }}"
+  when: (gnome_terminal_font_description.stdout | from_json).current != (gnome_terminal_font_description.stdout | from_json).desired
+  changed_when: true
+
+- name: "{{ role_name }} | GNOME Terminal | Enable profile font"
+  ansible.builtin.command:
+    argv:
+      - gsettings
+      - set
+      - "{{ gnome_terminal_profile_schema }}"
+      - use-system-font
+      - "false"
+  when: gnome_terminal_use_system_font.stdout == 'true'
+  changed_when: true

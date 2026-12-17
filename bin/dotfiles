@@ -116,15 +116,36 @@ function ubuntu_setup() {
   fi
 }
 
+function redhat_setup() {
+  if [[ "${VERSION_ID%%.*}" != "9" ]]; then
+    printf 'Rocky Linux 9 is required; found version %s.\n' "$VERSION_ID" >&2
+    exit 1
+  fi
+
+  __task "Installing Rocky Linux bootstrap dependencies"
+  _cmd "sudo dnf install -y dnf-plugins-core epel-release python3.12 python3.12-pip git gcc curl"
+  _cmd "sudo dnf config-manager --set-enabled crb"
+
+  local ansible_venv="$HOME/.local/share/dotfiles/ansible"
+  if [[ ! -x "$ansible_venv/bin/python" ]]; then
+    __task "Creating Ansible Python environment"
+    _cmd "python3.12 -m venv \"$ansible_venv\""
+  fi
+  if ! "$ansible_venv/bin/python" -c 'import ansible.release; assert ansible.release.__version__ == "2.21.5"' >/dev/null 2>&1; then
+    __task "Installing Ansible Core 2.21.5"
+    _cmd "\"$ansible_venv/bin/python\" -m pip install ansible-core==2.21.5"
+  fi
+  export PATH="$ansible_venv/bin:$PATH"
+}
+
 update_ansible_galaxy() {
   local os=$1
-  local os_requirements=""
   __task "Updating Ansible Galaxy"
+  _cmd "ansible-galaxy install -r \"$DOTFILES_DIR/requirements.yml\""
   if [ -f "$DOTFILES_DIR/requirements/$os.yml" ]; then
     __task "${OVERWRITE}Updating Ansible Galaxy with OS Config: $os"
-    os_requirements="$DOTFILES_DIR/requirements/$os.yml"
+    _cmd "ansible-galaxy install -r \"$DOTFILES_DIR/requirements/$os.yml\""
   fi
-  _cmd "ansible-galaxy install -r $DOTFILES_DIR/requirements.yml $os_requirements"
 }
 
 function confirm_vault_access() {
@@ -170,17 +191,50 @@ function install_1password_cli() {
     __task "Installing 1Password Desktop App"
 
     _cmd "sudo apt update && sudo apt install -y 1password"
+    _cmd "mkdir -p $HOME/.local/share/applications"
+    _cmd "cp /usr/share/applications/1password.desktop $HOME/.local/share/applications/"
+    _cmd "sed -i 's/^Hidden=true/Hidden=false/' $HOME/.local/share/applications/1password.desktop"
   fi
 
   confirm_vault_access
 }
 
 function install_1password() {
-  install_1password_cli
+  if [[ "$ID" == "rocky" ]]; then
+    if ! rpm -q 1password 1password-cli >/dev/null 2>&1; then
+      __task "Installing 1Password"
+      _cmd "sudo rpm --import https://downloads.1password.com/linux/keys/1password.asc"
+      if ! printf '%s\n' \
+        '[1password]' \
+        'name=1Password Stable Channel' \
+        'baseurl=https://downloads.1password.com/linux/rpm/stable/$basearch' \
+        'enabled=1' \
+        'gpgcheck=1' \
+        'repo_gpgcheck=1' \
+        'gpgkey=https://downloads.1password.com/linux/keys/1password.asc' |
+        sudo tee /etc/yum.repos.d/1password.repo >/dev/null; then
+        printf 'Failed to configure the 1Password RPM repository.\n' >&2
+        exit 1
+      fi
+      _cmd "sudo dnf install -y 1password 1password-cli"
+    fi
+    confirm_vault_access
+  else
+    install_1password_cli
+  fi
 }
 
 function install_ssh_keys() {
-  private_file_name=$(op read "op://Dev Environment/Ubuntu-24.04-Dev-VM SSH Key/text")
+  local ssh_key_filename_item="op://Dev Environment/Ubuntu-24.04 SSH Key"
+  local ssh_key_content_item="op://Dev Environment/Ubuntu-24.04 SSH Key"
+  if [[ "$ID" == "rocky" ]]; then
+    ssh_key_filename_item="op://Dev Environment/Rocky-9 SSH Key"
+    ssh_key_content_item="$ssh_key_filename_item"
+  fi
+  if ! private_file_name=$(op read "$ssh_key_filename_item/text") || [[ ! "$private_file_name" =~ ^[a-zA-Z0-9._-]+$ || "$private_file_name" == "." || "$private_file_name" == ".." ]]; then
+    printf 'Unable to read a valid SSH key filename from the 1Password item.\n' >&2
+    exit 1
+  fi
   public_file_name="$private_file_name.pub"
 
   if ! [[ -f "$SSH_DIR/authorized_keys" ]]; then
@@ -193,14 +247,14 @@ function install_ssh_keys() {
 
   if [[ ! -f "$SSH_DIR/$private_file_name" ]]; then
     __task "Installing SSH private key"
-    _cmd "op read 'op://Dev Environment/Ubuntu-24.04-Dev-VM SSH Key/private key' > $SSH_DIR/$private_file_name"
+    _cmd "op read '$ssh_key_content_item/private key' > $SSH_DIR/$private_file_name"
     _cmd "chmod 600 $SSH_DIR/$private_file_name"
   fi
   
   
   if [[ ! -f "$SSH_DIR/$public_file_name" ]]; then
     __task "Installing SSH public key"
-    _cmd "op read 'op://Dev Environment/Ubuntu-24.04-Dev-VM SSH Key/public key' > $SSH_DIR/$public_file_name"
+    _cmd "op read '$ssh_key_content_item/public key' > $SSH_DIR/$public_file_name"
     _cmd "chmod 600 $SSH_DIR/$public_file_name"
   fi
 
@@ -239,6 +293,9 @@ fi
 
 __task "Loading Setup for detected OS: $ID"
 case $ID in
+  rocky)
+    redhat_setup
+    ;;
   ubuntu)
     ubuntu_setup
     ;;

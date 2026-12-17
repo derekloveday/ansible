@@ -92,8 +92,8 @@
     - name: "{{ role_name }} | shell | zsh | Create /opt/homebrew directory"
       ansible.builtin.file:
         path: "/opt/homebrew"
-        owner: "{{ ansible_user_uid }}"
-        group: "{{ ansible_user_gid }}"
+        owner: "{{ ansible_facts.user_uid }}"
+        group: "{{ ansible_facts.user_gid }}"
         state: directory
       when:
         - not linuxbrew_sym_path_st.stat.exists
@@ -104,8 +104,8 @@
         src: "{{ linuxbrew_prefix }}/bin"
         dest: "/opt/homebrew/bin"
         force: true
-        owner: "{{ ansible_user_uid }}"
-        group: "{{ ansible_user_gid }}"
+        owner: "{{ ansible_facts.user_uid }}"
+        group: "{{ ansible_facts.user_gid }}"
         state: link
       become: true
 

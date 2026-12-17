@@ -1,18 +1,18 @@
-[includeIf "gitdir:{{ ansible_user_dir }}/.dotfiles/"]
-  path = {{ ansible_user_dir }}/.gitconfig-personal
+[includeIf "gitdir:{{ ansible_facts.user_dir }}/.dotfiles/"]
+  path = {{ ansible_facts.user_dir }}/.gitconfig-personal
 
-[includeIf "gitdir:{{ ansible_user_dir }}/dev/personal/"]
-  path = {{ ansible_user_dir }}/.gitconfig-personal
+[includeIf "gitdir:{{ ansible_facts.user_dir }}/dev/work/"]
+  path = {{ ansible_facts.user_dir }}/.gitconfig-work
 
-[includeIf "gitdir:{{ ansible_user_dir }}/dev/work/"]
-  path = {{ ansible_user_dir }}/.gitconfig-work
+[includeIf "gitdir:{{ ansible_facts.user_dir }}/dev/personal/"]
+  path = {{ ansible_facts.user_dir }}/.gitconfig-personal
 
 [core]
   editor = vi
-  excludesFile = {{ ansible_user_dir }}/.gitignore_global
+  excludesFile = {{ ansible_facts.user_dir }}/.gitignore_global
 
 [commit]
-  template = {{ ansible_user_dir }}/.config/git/commit_template
+  template = {{ ansible_facts.user_dir }}/.config/git/commit_template
 
 [alias]
   co = checkout

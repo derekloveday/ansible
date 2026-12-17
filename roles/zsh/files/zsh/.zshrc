@@ -89,12 +89,11 @@ done
 
 # Path to your oh-my-zsh installation.
 export ZSH="$HOME/.oh-my-zsh"
-# export ZSH="$HOME/.config/zsh/ohmyzsh"
 
 source $ZSH/oh-my-zsh.sh
 
 # zaliases config
-# zsh_add_file ".zaliases"
+source $HOME/.config/zsh/aliases.zsh
 
 setup_ssh_agent
 

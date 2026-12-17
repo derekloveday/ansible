@@ -7,6 +7,19 @@ MacOSX_dependencies:
   - jq
 
 Ubuntu_dependencies:
+  - eza
   - jq
+  - kate
+  - meld
   - open-iscsi
+  - ripgrep
+  - zsh
+
+Rocky_dependencies:
+  - fontconfig
+  - jq
+  - kate
+  - libatomic
+  - meld
+  - ripgrep
   - zsh

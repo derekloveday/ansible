@@ -1,6 +1,6 @@
 ---
 # Path to user home directory
-linuxbrew_home: "{{ ansible_env.HOME }}"
+linuxbrew_home: "{{ ansible_facts['env']['HOME'] }}"
 
 # Installation under user home directory
 linuxbrew_prefix_user: "{{ linuxbrew_home }}/.linuxbrew"

@@ -1,5 +1,5 @@
 ---
-- name: "{{ role_name }} | {{ ansible_distribution }} | Install tmux"
+- name: "{{ role_name }} | {{ ansible_facts.distribution }} | Install tmux"
   community.general.homebrew:
     name: tmux
     state: present
